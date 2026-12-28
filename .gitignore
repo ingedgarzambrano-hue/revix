@@ -1,2 +1,5 @@
 
 .env
+
+app_revix_deploy.tar.gz
+app_revix_deploy_qa.tar.gz
