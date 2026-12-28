@@ -1,0 +1,106 @@
+.flex {
+  display: flex;
+  height: 100vh;
+}
+
+.form-group.required .control-label:after {
+  content: "*";
+  color: red;
+  margin-left: 5px;
+}
+
+.info-box {
+  border-radius: .25rem;
+  /* Bordes muy redondeados como en la imagen */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  border: none;
+  padding: 20px;
+  color: rgb(255, 255, 255);
+  display: flex;
+  align-items: center;
+  transition: transform 0.3s ease;
+  margin-bottom: 20px;
+  min-height: 120px;
+}
+
+.info-box-monto {
+  border-radius: .25rem;
+  /* Bordes muy redondeados como en la imagen */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  border: none;
+  padding: 20px;
+  color: rgb(255, 255, 255);
+  display: flex;
+  align-items: center;
+  transition: transform 0.3s ease;
+  margin-bottom: 20px;
+  min-height: 80px;
+}
+
+
+.info-box-custom {
+  box-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
+  border-radius: .25rem;
+  background-color: #fff;
+  display: -ms-flexbox;
+  display: flex;
+  margin-bottom: 1rem;
+  min-height: 80px;
+  padding: .5rem;
+  position: relative;
+  width: 100%;
+
+}
+
+.info-box .progress {
+  background-color: rgb(255 255 255);
+  height: 8px;
+  margin: 5px 0;
+}
+
+.info-box .progress-bar {
+  background-color: #ff2828;
+}
+
+.info-box-custom:hover {
+  transform: translateY(-5px);
+}
+
+/* Gradiente Azul (Ventas) */
+.bg-gradient-sales {
+  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
+}
+
+/* Gradiente Verde (Ventas Mobile) */
+.bg-gradient-mobile {
+  background: linear-gradient(135deg, #33b847 0%, #489229 100%);
+}
+.bg-gradient-greev1 {
+  background: #505861;
+}
+
+.bg-gradient-red {
+    background: linear-gradient(135deg, #ff5f6d 0%, #ffc371 100%);
+}
+
+.bg-gradient-gross {
+    background: linear-gradient(135deg, #ffec45 0%, #e6b001 100%);
+}
+
+.bg-gradient-grospro {
+    background: linear-gradient(135deg, #ffa24c 0%, #ff3550 100%); 
+}
+
+.bg-gradient-monto {
+    background: linear-gradient(135deg, #c39dff 0%, #8d47ff 100%);
+}
+
+.info-box .info-box-icon {
+    width: 40px;
+}
+
+.fila-total{
+    border-top: 1px solid #636e72;
+    border-bottom: 1px solid #636e72;
+    background: #f1f3f5 !important;
+}
