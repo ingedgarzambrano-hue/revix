@@ -35,6 +35,12 @@ function formatCompacto(valor) {
     return opciones.format(valor);
 }
 
+function pct(parte, total) {
+    const t = Number(total) || 0;
+    const p = Number(parte) || 0;
+    return t > 0 ? ((p / t) * 100).toFixed(0) + '%' : '0%';
+}
+
 function badgeIntegrador(origen) {
     if (origen === 'Meta') return '<span class="badge bg-primary">Meta</span>';
     if (origen === 'Google') return '<span class="badge bg-success">Google</span>';
@@ -119,8 +125,8 @@ function cargarVentas() {
             document.getElementById('totalVenta').innerText = formatearFechas(fechas.fechaInicio) + ' hasta ' + formatearFechas(fechas.fechaFin);
 
             if (integrador === 'Todos') {
-                $('#splitEfectivo').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaSpend)} | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleSpend)}`);
-                $('#splitLeads').html(`<span class="text-primary fw-semibold">M:</span> ${opciones.format(totalMetaLeads)} | <span class="text-success fw-semibold">G:</span> ${opciones.format(totalGoogleLeads)}`);
+                $('#splitEfectivo').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaSpend)} (${pct(totalMetaSpend, total)}) | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleSpend)} (${pct(totalGoogleSpend, total)})`);
+                $('#splitLeads').html(`<span class="text-primary fw-semibold">M:</span> ${opciones.format(totalMetaLeads)} (${pct(totalMetaLeads, totalleads)}) | <span class="text-success fw-semibold">G:</span> ${opciones.format(totalGoogleLeads)} (${pct(totalGoogleLeads, totalleads)})`);
                 $('#splitCPL').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(metaCPL)} | <span class="text-success fw-semibold">G:</span> ${formatCompacto(googleCPL)}`);
             }
 
@@ -293,13 +299,17 @@ function cargarMetodos() {
             const totalFrecuencia = totalReach > 0 ? (totalImpresion / totalReach) : 0;
 
             document.getElementById('kpiImpr').innerText = opciones.format(totalImpresion);
-            document.getElementById('kpiFrec').innerText = totalFrecuencia.toFixed(2);
-            document.getElementById('kpiReach').innerText = opciones.format(totalReach);
+            if (document.getElementById('kpiFrec')) {
+                document.getElementById('kpiFrec').innerText = totalFrecuencia.toFixed(2);
+            }
+            if (document.getElementById('kpiReach')) {
+                document.getElementById('kpiReach').innerText = opciones.format(totalReach);
+            }
             document.getElementById('kpiClics').innerText = opciones.format(totalClicsEnlace);
 
             if (integrador === 'Todos') {
-                $('#splitClics').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaClicks)} | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleClicks)}`);
-                $('#splitImpr').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaImpr)} | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleImpr)}`);
+                $('#splitClics').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaClicks)} (${pct(totalMetaClicks, totalClicsEnlace)}) | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleClicks)} (${pct(totalGoogleClicks, totalClicsEnlace)})`);
+                $('#splitImpr').html(`<span class="text-primary fw-semibold">M:</span> ${formatCompacto(totalMetaImpr)} (${pct(totalMetaImpr, totalImpresion)}) | <span class="text-success fw-semibold">G:</span> ${formatCompacto(totalGoogleImpr)} (${pct(totalGoogleImpr, totalImpresion)})`);
             }
 
             const detPlan = document.getElementById('graf-metodos');
@@ -430,37 +440,86 @@ function cargarConversion() {
             const total = data.data.total || [];
             const ventas = data.data.ventas || [];
             const ventasMedio = data.data.leads || [];
-            const labels = ventasMedio.map(item => item.fecha);
-            const clicks = ventasMedio.map(item => item.Clicks);
-            const leads = ventasMedio.map(item => item.Leads);
-            const cpl = ventasMedio.map(item => item.CPL);
-            const labelsTotal = generarRangoFechas(fechas.fechaInicio, fechas.fechaFin);
 
-            const valorTotal = labelsTotal.map(fecha => {
-                const t = total.find(item => item.fecha === fecha);
-                return t ? t.total : 0;
-            });
-            const valorVentas = labelsTotal.map(fecha => {
-                const v = ventas.find(item => item.fecha === fecha);
-                return v ? v.numleads : 0;
-            });
+            // Eje X unificado con las fechas/periodos reales del backend (corrige filtro Mensual)
+            const labelsUnificados = [...new Set([
+                ...ventasMedio.map(i => i.fecha),
+                ...ventas.map(i => i.fecha),
+                ...total.map(i => i.fecha)
+            ])].sort();
+
+            const labels = ventasMedio.map(item => item.fecha);
+            const cpl = ventasMedio.map(item => item.CPL);
 
             let totalSpend = 0;
             let totalConverIni = 0;
+            let totalMetaLeads = 0;
+            let totalGoogleLeads = 0;
             let totalVenta = 0;
             let totalVentaLeads = 0;
+            let totalVMeta = 0;
+            let totalVGoogle = 0;
+            let totalVBase = 0;
+            let totalVOtros = 0;
 
             ventasMedio.forEach(l => {
                 totalSpend += parseFloat(l.spend || 0);
                 totalConverIni += parseFloat(l.conversacion_mensajes_iniciados || 0);
+                totalMetaLeads += parseFloat(l.meta_leads || 0);
+                totalGoogleLeads += parseFloat(l.google_leads || 0);
             });
 
-            const porcentajeData = ventasMedio.map(l => {
-                const venta = ventas.find(v => v.fecha === l.fecha);
-                const mensajes = parseFloat(l.conversacion_mensajes_iniciados) || 0;
-                const numleads = parseInt(venta?.numleads || 0);
-                const porcentaje = mensajes > 0 ? ((numleads / mensajes) * 100).toFixed(2) : 0;
-                return { porcentaje };
+            ventas.forEach(l => {
+                totalVentaLeads += parseFloat(l.numleads || 0);
+            });
+
+            total.forEach(l => {
+                totalVenta += parseFloat(l.total || 0);
+                totalVMeta += parseFloat(l.ventas_meta || 0);
+                totalVGoogle += parseFloat(l.ventas_google || 0);
+                totalVBase += parseFloat(l.ventas_base || 0);
+                totalVOtros += parseFloat(l.ventas_otros || 0);
+            });
+
+            // Series de ventas por fuente (barras apiladas)
+            const vMeta = labelsUnificados.map(f => Number(total.find(i => i.fecha === f)?.ventas_meta || 0));
+            const vGoogle = labelsUnificados.map(f => Number(total.find(i => i.fecha === f)?.ventas_google || 0));
+            const vBase = labelsUnificados.map(f => Number(total.find(i => i.fecha === f)?.ventas_base || 0));
+            const vOtros = labelsUnificados.map(f => Number(total.find(i => i.fecha === f)?.ventas_otros || 0));
+            const vTotal = labelsUnificados.map(f => Number(total.find(i => i.fecha === f)?.total || 0));
+            const vLeads = labelsUnificados.map(f => Number(ventas.find(i => i.fecha === f)?.numleads || 0));
+
+            // 4 líneas de % de conversión (cierre)
+            const convGoogle = labels.map(f => {
+                const l = ventasMedio.find(x => x.fecha === f);
+                const t = total.find(x => x.fecha === f);
+                const gLeads = parseFloat(l?.google_leads || 0);
+                const gVentas = parseFloat(t?.ventas_google || 0);
+                return gLeads > 0 ? ((gVentas / gLeads) * 100).toFixed(2) : 0;
+            });
+
+            const convMeta = labels.map(f => {
+                const l = ventasMedio.find(x => x.fecha === f);
+                const t = total.find(x => x.fecha === f);
+                const mLeads = parseFloat(l?.meta_leads || 0);
+                const mVentas = parseFloat(t?.ventas_meta || 0);
+                return mLeads > 0 ? ((mVentas / mLeads) * 100).toFixed(2) : 0;
+            });
+
+            const convDigital = labels.map(f => {
+                const l = ventasMedio.find(x => x.fecha === f);
+                const v = ventas.find(x => x.fecha === f);
+                const mensajes = parseFloat(l?.conversacion_mensajes_iniciados || 0);
+                const numleads = parseFloat(v?.numleads || 0);
+                return mensajes > 0 ? ((numleads / mensajes) * 100).toFixed(2) : 0;
+            });
+
+            const convAjustada = labels.map(f => {
+                const l = ventasMedio.find(x => x.fecha === f);
+                const t = total.find(x => x.fecha === f);
+                const mensajes = parseFloat(l?.conversacion_mensajes_iniciados || 0);
+                const totV = parseFloat(t?.total || 0);
+                return mensajes > 0 ? ((totV / mensajes) * 100).toFixed(2) : 0;
             });
 
             const totalCPA = ventasMedio.map(l => {
@@ -477,71 +536,103 @@ function cargarConversion() {
                 return num > 0 ? (costo / num).toFixed(0) : 0;
             });
 
-            ventas.forEach(l => { totalVentaLeads += parseFloat(l.numleads || 0); });
-            total.forEach(l => { totalVenta += parseFloat(l.total || 0); });
-
             const cpaProm = totalVentaLeads > 0 ? (totalSpend / totalVentaLeads).toFixed(0) : 0;
             const cpaAjus = totalVenta > 0 ? (totalSpend / totalVenta).toFixed(0) : 0;
             const converVP = totalConverIni > 0 ? ((totalVentaLeads / totalConverIni) * 100).toFixed(2) : '0.00';
+            const converAjust = totalConverIni > 0 ? ((totalVenta / totalConverIni) * 100).toFixed(2) : '0.00';
+            const convGGlobal = totalGoogleLeads > 0 ? ((totalVGoogle / totalGoogleLeads) * 100).toFixed(2) : '0.00';
+            const convMGlobal = totalMetaLeads > 0 ? ((totalVMeta / totalMetaLeads) * 100).toFixed(2) : '0.00';
 
             document.getElementById('kpiCPA').innerText = formatCOP(cpaProm);
             document.getElementById('kpiCPAJUST').innerText = formatCOP(cpaAjus);
             document.getElementById('kpiConvVP').innerText = converVP + '%';
-            document.getElementById('kpiTotalLeads').innerText = totalVentaLeads;
+            if (document.getElementById('kpiConvAjust')) {
+                document.getElementById('kpiConvAjust').innerText = converAjust + '%';
+            }
+            if (document.getElementById('splitConvVP') && integrador === 'Todos') {
+                $('#splitConvVP').html(`<span class="text-primary fw-semibold">M:</span> ${convMGlobal}% | <span class="text-success fw-semibold">G:</span> ${convGGlobal}%`);
+            }
+            if (document.getElementById('kpiTotalLeads')) {
+                document.getElementById('kpiTotalLeads').innerText = totalVentaLeads;
+            }
             document.getElementById('kpiTotalVenta').innerText = totalVenta;
+            if (document.getElementById('splitVentasFuentes')) {
+                const tieneDesglose = (totalVMeta + totalVGoogle + totalVBase + totalVOtros) > 0;
+                if (tieneDesglose) {
+                    $('#splitVentasFuentes').html(
+                        `<span class="text-primary fw-semibold">M:</span> ${totalVMeta} (${pct(totalVMeta, totalVenta)}) | ` +
+                        `<span class="text-success fw-semibold">G:</span> ${totalVGoogle} (${pct(totalVGoogle, totalVenta)}) | ` +
+                        `<span class="text-warning fw-semibold">Base:</span> ${totalVBase} (${pct(totalVBase, totalVenta)}) | ` +
+                        `<span class="text-secondary fw-semibold">Otros:</span> ${totalVOtros} (${pct(totalVOtros, totalVenta)})`
+                    );
+                } else {
+                    $('#splitVentasFuentes').html(`Leads: ${totalVentaLeads} (${pct(totalVentaLeads, totalVenta)})`);
+                }
+            }
 
-            const valores = porcentajeData.map(d => d.porcentaje);
+            // Gráfico 1: % de Conversión (4 líneas)
             const detPlan = document.getElementById('graf-conversion');
-
             if (gfConversion) {
                 gfConversion.destroy();
             }
 
-            if (clicks && clicks.length > 0) {
+            if (labels && labels.length > 0) {
                 gfConversion = new Chart(detPlan, {
                     type: 'line',
                     data: {
                         labels: labels,
                         datasets: [
                             {
-                                label: 'Clicks/Reach',
-                                data: clicks,
-                                yAxisID: 'y',
-                                hidden: true,
-                                backgroundColor: '#8ec6eb',
-                                borderColor: '#8ec6eb',
-                                datalabels: { color: '#36a2eb', offset: 5 }
+                                label: '% Cierre Google',
+                                data: convGoogle,
+                                borderColor: '#34A853',
+                                backgroundColor: '#34A853',
+                                tension: 0.2,
+                                datalabels: { color: '#1e7e34', offset: 6 }
                             },
                             {
-                                label: 'Leads/Clicks',
-                                data: leads,
-                                yAxisID: 'y1',
-                                hidden: true,
-                                backgroundColor: '#f5a6b8',
-                                borderColor: '#f5a6b8',
-                                datalabels: { color: '#ff6384', offset: 10 }
+                                label: '% Cierre Meta',
+                                data: convMeta,
+                                borderColor: '#1877F2',
+                                backgroundColor: '#1877F2',
+                                tension: 0.2,
+                                datalabels: { color: '#1877F2', offset: 14 }
                             },
                             {
-                                label: 'Sales %',
-                                data: valores,
-                                yAxisID: 'y',
-                                backgroundColor: '#f4c48d',
+                                label: '% Cierre Digital (G+M)',
+                                data: convDigital,
                                 borderColor: '#f4c48d',
-                                datalabels: { color: '#ff9f40', offset: 25 }
+                                backgroundColor: '#f4c48d',
+                                tension: 0.2,
+                                datalabels: { color: '#ff9f40', offset: 22 }
+                            },
+                            {
+                                label: '% Cierre Ajustado',
+                                data: convAjustada,
+                                borderColor: '#6f42c1',
+                                backgroundColor: '#6f42c1',
+                                tension: 0.2,
+                                datalabels: { color: '#6f42c1', offset: 30 }
                             }
                         ]
                     },
                     options: {
                         layout: { padding: 14 },
                         responsive: true,
+                        interaction: { mode: 'index', intersect: false },
                         plugins: {
                             title: { display: false },
-                            datalabels: { anchor: 'end', align: 'top' }
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                formatter: v => `${v}%`
+                            }
                         }
                     }
                 });
             }
 
+            // Gráfico 2: CPL, CPA y CPA Ajustado
             const ctxCP = document.getElementById('graf-cp').getContext('2d');
             if (gfCP) {
                 gfCP.destroy();
@@ -562,7 +653,6 @@ function cargarConversion() {
                         {
                             label: 'CPA',
                             data: totalCPA,
-                            hidden: true,
                             backgroundColor: '#f5a6b8',
                             borderColor: '#f5a6b8',
                             datalabels: { color: '#ff6384', offset: 8 }
@@ -606,45 +696,71 @@ function cargarConversion() {
                 }
             });
 
+            // Gráfico 3: Ventas por fuente (barras apiladas)
             const detVentas = document.getElementById('graf-ventasLinea');
             if (gfLineVentas) {
                 gfLineVentas.destroy();
             }
 
-            gfLineVentas = new Chart(detVentas, {
-                type: 'line',
-                data: {
-                    labels: labelsTotal,
-                    datasets: [
-                        {
-                            label: 'Ventas leads',
-                            data: valorVentas,
-                            backgroundColor: '#8ec6eb',
-                            borderColor: '#8ec6eb',
-                            datalabels: { color: '#36a2eb', offset: 5 }
-                        },
-                        {
-                            label: 'Ventas total',
-                            data: valorTotal,
-                            backgroundColor: '#f5a6b8',
-                            borderColor: '#f5a6b8',
-                            datalabels: { color: '#ff6384', offset: 20 }
+            const tieneFuentes = (totalVMeta + totalVGoogle + totalVBase + totalVOtros) > 0;
+            const datasetsVentas = tieneFuentes
+                ? [
+                    { label: 'Meta', data: vMeta, backgroundColor: '#1877F2' },
+                    { label: 'Google', data: vGoogle, backgroundColor: '#34A853' },
+                    { label: 'Base', data: vBase, backgroundColor: '#FFC107' },
+                    {
+                        label: 'Otros',
+                        data: vOtros,
+                        backgroundColor: '#6C757D',
+                        datalabels: {
+                            display: true,
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#222',
+                            font: { weight: 'bold' },
+                            formatter: function (val, ctx) {
+                                return vMeta[ctx.dataIndex] + vGoogle[ctx.dataIndex] + vBase[ctx.dataIndex] + val;
+                            }
                         }
-                    ]
+                    }
+                ]
+                : [
+                    { label: 'Ventas Leads', data: vLeads, backgroundColor: '#1877F2' },
+                    {
+                        label: 'Otras Ventas',
+                        data: vTotal.map((t, i) => Math.max(0, t - (vLeads[i] || 0))),
+                        backgroundColor: '#6C757D',
+                        datalabels: {
+                            display: true,
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#222',
+                            font: { weight: 'bold' },
+                            formatter: (val, ctx) => vTotal[ctx.dataIndex]
+                        }
+                    }
+                ];
+
+            gfLineVentas = new Chart(detVentas, {
+                type: 'bar',
+                data: {
+                    labels: labelsUnificados,
+                    datasets: datasetsVentas
                 },
                 options: {
                     layout: { padding: 14 },
                     responsive: true,
                     interaction: { mode: 'index', intersect: false },
-                    stacked: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true }
+                    },
                     plugins: {
-                        title: { display: false },
                         datalabels: {
-                            anchor: 'end',
-                            align: 'top',
-                            color: '#555',
-                            formatter: function (value) {
-                                return Number(value).toLocaleString('es-CO');
+                            color: '#fff',
+                            font: { weight: 'bold', size: 11 },
+                            display: function (context) {
+                                return context.dataset.data[context.dataIndex] > 0;
                             }
                         }
                     }
@@ -1041,18 +1157,6 @@ function obtenerFechas() {
         fechaFin = fin;
     }
     return { fechaInicio, fechaFin };
-}
-
-function generarRangoFechas(fechaInicio, fechaFin) {
-    const fechas = [];
-    const actual = new Date(fechaInicio + 'T00:00:00');
-    const fin = new Date(fechaFin + 'T00:00:00');
-
-    while (actual <= fin) {
-        fechas.push(actual.toLocaleDateString('en-CA'));
-        actual.setDate(actual.getDate() + 1);
-    }
-    return fechas;
 }
 
 function formatearFechas(fecha) {

@@ -400,35 +400,66 @@ class Marketing extends BaseController
             $resultados2 = $this->callStoredProcedure("CALL sp_kpi_leads_ventas(?, ?, ?, ?)", [$id_reporte, $fechaIni, $fechaFin, $campanaId]);
             $resultados3 = $this->callStoredProcedure("CALL sp_kpi_ventas_total(?, ?, ?, ?)", [$id_reporte, $fechaIni, $fechaFin, $campanaId]);
 
-            if ($integrador === 'Meta') {
-                $leadsFinal = $metaLeads;
-            } elseif ($integrador === 'Google') {
-                $leadsFinal = $googleLeads;
-            } else {
-                $merged = [];
-                foreach (array_merge($metaLeads, $googleLeads) as $row) {
-                    $f = $row['fecha'];
-                    if (!isset($merged[$f])) {
-                        $merged[$f] = [
-                            'fecha'                           => $f,
-                            'spend'                           => 0,
-                            'conversacion_mensajes_iniciados' => 0,
-                            'Clicks'                          => 0,
-                            'Leads'                           => 0,
-                            'CPL'                             => 0
-                        ];
-                    }
-                    $merged[$f]['spend']                           += (float)($row['spend'] ?? 0);
-                    $merged[$f]['conversacion_mensajes_iniciados'] += (float)($row['conversacion_mensajes_iniciados'] ?? 0);
+            $merged = [];
+
+            foreach ($metaLeads as $row) {
+                $f = $row['fecha'];
+                if (!isset($merged[$f])) {
+                    $merged[$f] = [
+                        'fecha'                           => $f,
+                        'spend'                           => 0,
+                        'conversacion_mensajes_iniciados' => 0,
+                        'meta_spend'                      => 0,
+                        'google_spend'                    => 0,
+                        'meta_leads'                      => 0,
+                        'google_leads'                    => 0,
+                        'Clicks'                          => 0,
+                        'Leads'                           => 0,
+                        'CPL'                             => 0
+                    ];
                 }
-                foreach ($merged as &$m) {
-                    $m['CPL'] = $m['conversacion_mensajes_iniciados'] > 0
-                        ? round($m['spend'] / $m['conversacion_mensajes_iniciados'], 0)
-                        : 0;
-                }
-                ksort($merged);
-                $leadsFinal = array_values($merged);
+                $s = (float)($row['spend'] ?? 0);
+                $l = (float)($row['conversacion_mensajes_iniciados'] ?? 0);
+
+                $merged[$f]['spend']                           += $s;
+                $merged[$f]['conversacion_mensajes_iniciados'] += $l;
+                $merged[$f]['meta_spend']                      += $s;
+                $merged[$f]['meta_leads']                      += $l;
             }
+
+            foreach ($googleLeads as $row) {
+                $f = $row['fecha'];
+                if (!isset($merged[$f])) {
+                    $merged[$f] = [
+                        'fecha'                           => $f,
+                        'spend'                           => 0,
+                        'conversacion_mensajes_iniciados' => 0,
+                        'meta_spend'                      => 0,
+                        'google_spend'                    => 0,
+                        'meta_leads'                      => 0,
+                        'google_leads'                    => 0,
+                        'Clicks'                          => 0,
+                        'Leads'                           => 0,
+                        'CPL'                             => 0
+                    ];
+                }
+                $s = (float)($row['spend'] ?? 0);
+                $l = (float)($row['conversacion_mensajes_iniciados'] ?? 0);
+
+                $merged[$f]['spend']                           += $s;
+                $merged[$f]['conversacion_mensajes_iniciados'] += $l;
+                $merged[$f]['google_spend']                    += $s;
+                $merged[$f]['google_leads']                    += $l;
+            }
+
+            foreach ($merged as &$m) {
+                $m['CPL'] = $m['conversacion_mensajes_iniciados'] > 0
+                    ? round($m['spend'] / $m['conversacion_mensajes_iniciados'], 0)
+                    : 0;
+            }
+
+            ksort($merged);
+            $leadsFinal = array_values($merged);
 
             return $this->response->setJSON([
                 'status' => true,
@@ -523,6 +554,7 @@ class Marketing extends BaseController
         return match ($idReporte) {
             2       => "DATE_FORMAT(fecha, '%Y-%m')",
             3       => "DATE_FORMAT(DATE_SUB(fecha, INTERVAL WEEKDAY(fecha) DAY), '%Y-%m-%d')",
+            4       => "DATE_FORMAT(fecha, '%H:00')",
             default => "DATE_FORMAT(fecha, '%Y-%m-%d')",
         };
     }

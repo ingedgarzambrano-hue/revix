@@ -28,6 +28,7 @@
               <option selected value="1">Diario</option>
               <option value="2">Mes</option>
               <option value="3">Semanal</option>
+              <option value="4">Por hora</option>
             </select>
 
             <input type="date" class="form-control form-control-sm w-auto" id="fecha_inicio" name="fecha_inicio" required />
@@ -119,6 +120,7 @@
             <div class="info-box-content" style="color: #000 !important;">
               <span class="info-box-text">% Conversion Ventas</span>
               <span class="info-box-number" id="kpiConvVP">0</span>
+              <small class="text-muted d-block kpi-split" id="splitConvVP" style="font-size: 0.70rem;"></small>
             </div>
           </div>
         </div>
@@ -149,7 +151,19 @@
           </div>
         </div>
 
-        <div id="cardReach" class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
+        <div class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
+          <div class="info-box">
+            <span class="info-box-icon text-bg-primary shadow-sm bg-gradient-sales">
+              <i class="bi bi-percent"></i>
+            </span>
+            <div class="info-box-content" style="color: #000 !important;">
+              <span class="info-box-text">% Conv. Ajustado</span>
+              <span class="info-box-number" id="kpiConvAjust">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div id="cardReach" class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
           <div class="info-box">
             <span class="info-box-icon text-bg-primary shadow-sm bg-gradient-sales">
               <i class="bi bi-broadcast"></i>
@@ -159,7 +173,7 @@
               <span class="info-box-number" id="kpiReach">0</span>
             </div>
           </div>
-        </div>
+        </div> -->
 
         <div id="cardFrec" class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
           <div class="info-box">
@@ -173,7 +187,20 @@
           </div>
         </div>
 
-        <div class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
+        <div class="col-12 col-md-4 col-xxl-4 text-center border-start-xxl border-end-xxl-0">
+          <div class="info-box">
+            <span class="info-box-icon text-bg-danger shadow-sm bg-gradient-mobile">
+              <i class="bi bi-cash-stack"></i>
+            </span>
+            <div class="info-box-content" style="color: #000 !important;">
+              <span class="info-box-text">Total Ventas</span>
+              <span class="info-box-number" id="kpiTotalVenta">0</span>
+              <small class="text-muted d-block" id="splitVentasFuentes" style="font-size: 0.72rem;"></small>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
           <div class="info-box">
             <span class="info-box-icon text-bg-warning shadow-sm bg-gradient-grospro">
               <i class="bi bi-person-plus-fill"></i>
@@ -183,9 +210,9 @@
               <span class="info-box-number" id="kpiTotalLeads">0</span>
             </div>
           </div>
-        </div>
+        </div> -->
 
-        <div class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
+        <!-- <div class="col-6 col-md-2 col-xxl-2 text-center border-start-xxl border-end-xxl-0">
           <div class="info-box">
             <span class="info-box-icon text-bg-danger shadow-sm bg-gradient-mobile">
               <i class="bi bi-cash-stack"></i>
@@ -195,7 +222,7 @@
               <span class="info-box-number" id="kpiTotalVenta">0</span>
             </div>
           </div>
-        </div>
+        </div> -->
 
       </div>
 
